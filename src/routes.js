@@ -3,6 +3,7 @@ import { toCsv } from './csv.js';
 import { exportAll } from './db.js';
 import * as inventory from './inventory.js';
 import * as purchases from './purchases.js';
+import * as repayments from './repayments.js';
 import * as reports from './reports.js';
 import * as returns from './returns.js';
 import * as sales from './sales.js';
@@ -52,6 +53,12 @@ export function createRoutes(db, { backupStatus, extra = () => {} }) {
   on('POST', '/returns/:id/restock', ({ id }) => returns.confirmRestock(db, id));
   on('POST', '/returns/:id/void', ({ id }) => returns.voidReturn(db, id));
 
+  on('GET', '/payers', () => repayments.owedByPayer(db));
+  listing('/payables', repayments.listPayables, 'payables');
+  listing('/repayments', repayments.listRepayments, 'repayments');
+  on('POST', '/repayments', ({ body }) => repayments.createRepayment(db, body));
+  on('POST', '/repayments/:id/void', ({ id }) => repayments.voidRepayment(db, id));
+
   on('GET', '/reports/summary', ({ query }) => reports.summary(db, query));
   for (const view of Object.keys(reports.VIEWS)) listing(`/reports/${view}`, (d, q) => reports.report(d, view, q), `report-${view}`);
 
@@ -61,6 +68,7 @@ export function createRoutes(db, { backupStatus, extra = () => {} }) {
       today: reports.summary(db, { from: today, to: today }),
       month: reports.summary(db, { from: `${today.slice(0, 8)}01`, to: today }),
       low: inventory.listInventory(db, { low: true }),
+      owed: repayments.owedByPayer(db),
       backup: backupStatus(),
     };
   });
@@ -70,7 +78,7 @@ export function createRoutes(db, { backupStatus, extra = () => {} }) {
   return r;
 }
 
-const NUMERIC = ['product_id', 'limit', 'offset'];
+const NUMERIC = ['product_id', 'sale_id', 'limit', 'offset'];
 export function parseQuery(params) {
   const q = Object.fromEntries([...params].filter(([, v]) => v !== ''));
   for (const k of NUMERIC) {

@@ -51,7 +51,7 @@ test('CSV opens in Excel, filters apply, bad input is rejected', async () => {
   assert.match(bytes.toString(), /"'=cmd,""x"""/);
   assert.equal((await (await call('GET', '/api/purchases?platform=x')).json()).length, 0);
   for (const v of ['report-product', 'report-order', 'report-date']) assert.equal((await call('GET', `/api/reports/${v.slice(7)}?format=csv&from=2026-01-01&to=2026-12-31`)).status, 200);
-  for (const v of ['sales', 'purchases', 'returns', 'batches', 'logs']) assert.equal((await call('GET', `/api/${v}?format=csv`)).status, 200, v);
+  for (const v of ['sales', 'purchases', 'payables', 'repayments', 'returns', 'batches', 'logs']) assert.equal((await call('GET', `/api/${v}?format=csv`)).status, 200, v);
   assert.equal((await call('GET', '/api/sales?from=garbage')).status, 400);
   assert.equal((await call('GET', '/api/logs?limit=abc')).status, 400);
   assert.equal((await call('POST', '/api/products', { name: 'z', estimate_price_cents: 1.5 })).status, 400);

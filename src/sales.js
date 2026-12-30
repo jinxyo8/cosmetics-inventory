@@ -92,6 +92,7 @@ export function voidSale(db, id) {
   const s = getSale(db, id);
   if (s.voided_at) throw new AppError('這張銷售單已作廢');
   if (s.returns.some((r) => !r.voided_at)) throw new AppError('這張單已有退貨記錄，請先取消退貨');
+  if (get(db, 'SELECT 1 FROM payable WHERE sale_id = ? AND paid_cents <> 0', id)) throw new AppError('這張單的貨款已經還了，請先到「還款」取消那筆還款');
   for (const i of s.items) move(db, i.batch_id, i.quantity, 'adjustment', { refType: 'sale', refId: id, reason: `作廢銷售單 #${id}` });
   run(db, 'UPDATE sale_order SET voided_at = ? WHERE sale_id = ?', nowIso(), id);
   return getSale(db, id);
@@ -102,10 +103,12 @@ export function getSale(db, id) {
   if (!s) throw new AppError('找不到這張銷售單', 404);
   return {
     ...s,
-    items: all(db, `SELECT i.*, p.name, p.spec, b.batch_no,
+    items: all(db, `SELECT i.*, p.name, p.spec, b.batch_no, o.payer, o.purchase_id, y.due_cents, y.paid_cents,
       (SELECT COALESCE(SUM(r.quantity), 0) FROM return_order r WHERE r.sale_item_id = i.sale_item_id AND r.voided_at IS NULL) AS returned_quantity,
       (SELECT COALESCE(SUM(r.amount_cents), 0) FROM return_order r WHERE r.sale_item_id = i.sale_item_id AND r.voided_at IS NULL) AS refunded_cents
-      FROM sale_item i JOIN product p USING (product_id) JOIN stock_batch b USING (batch_id) WHERE sale_id = ? ORDER BY sale_item_id`, id),
+      FROM sale_item i JOIN product p USING (product_id) JOIN stock_batch b USING (batch_id) JOIN purchase_item pi ON pi.item_id = b.purchase_item_id
+      JOIN purchase_order o ON o.purchase_id = pi.purchase_id LEFT JOIN payable y ON y.sale_item_id = i.sale_item_id
+      WHERE i.sale_id = ? ORDER BY i.sale_item_id`, id),
     returns: all(db, `SELECT r.*, p.name, p.spec, b.batch_no FROM return_order r JOIN product p USING (product_id) JOIN stock_batch b USING (batch_id)
       WHERE return_type = 'sales_return' AND ref_id = ? ORDER BY return_id`, id),
   };
@@ -118,10 +121,17 @@ export function listSales(db, { from, to, pay_method, product_id, report_flag, l
   if (pay_method) { where.push('s.pay_method = ?'); args.push(pay_method); }
   if (report_flag !== undefined && report_flag !== '') { where.push('s.report_flag = ?'); args.push(Number(report_flag)); }
   if (product_id) { where.push('EXISTS (SELECT 1 FROM sale_item x WHERE x.sale_id = s.sale_id AND x.product_id = ?)'); args.push(product_id); }
-  return all(db, `
+  const sales = all(db, `
     SELECT s.*, SUM(i.quantity) AS units,
       (SELECT COALESCE(SUM(r.quantity), 0) FROM return_order r WHERE r.return_type = 'sales_return' AND r.ref_id = s.sale_id AND r.voided_at IS NULL) AS returned_units,
       group_concat(p.name || CASE p.spec WHEN '' THEN '' ELSE ' ' || p.spec END || ' ×' || i.quantity, '、') AS summary
       FROM sale_order s JOIN sale_item i USING (sale_id) JOIN product p USING (product_id)
      WHERE ${where.join(' AND ')} GROUP BY s.sale_id ORDER BY s.sale_time DESC, s.sale_id DESC LIMIT ? OFFSET ?`, ...args, limit, offset);
+  const byId = new Map(sales.map((s) => [s.sale_id, Object.assign(s, { items: [] })]));
+  for (const i of all(db, `
+    SELECT i.sale_item_id, i.sale_id, i.product_id, p.name, p.spec, i.quantity, i.unit_price_cents, o.payer, y.due_cents, y.paid_cents
+      FROM sale_item i JOIN product p USING (product_id) JOIN stock_batch b USING (batch_id) JOIN purchase_item pi ON pi.item_id = b.purchase_item_id
+      JOIN purchase_order o ON o.purchase_id = pi.purchase_id LEFT JOIN payable y ON y.sale_item_id = i.sale_item_id
+     WHERE i.sale_id IN (SELECT value FROM json_each(?)) ORDER BY i.sale_item_id`, JSON.stringify([...byId.keys()]))) byId.get(i.sale_id).items.push(i);
+  return sales;
 }

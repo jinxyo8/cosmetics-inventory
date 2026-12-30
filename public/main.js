@@ -1,5 +1,6 @@
 import { action, api, csvLink, dl, dt, empty, errorLine, field, full, h, input, L, link, pct, profitClass, qs, seg, setExpired, stat, toast, top, yuan } from './lib.js';
 import { purchaseDetail, purchaseForm, purchaseList } from './purchases.js';
+import { repay, repayments } from './repay.js';
 import { returnsList, saleDetail, salesList, sell } from './sales.js';
 import { askText, dateRange, removeConfirmed } from './shared.js';
 import { logs, productEdit, products, stockDetail, stockList } from './stock.js';
@@ -13,6 +14,7 @@ async function home() {
     h('div.card', h('h2', '今天'), h('div.stats', stat('毛利', yuan(t.profit_cents), '.main'), stat('營業額', yuan(t.revenue_cents), '.main')), h('p.small.soft', `賣出 ${t.units} 件 · 毛利率 ${pct(t.margin)}`)),
     h('div.card', h('h2', '本月'), h('div.stats', stat('毛利', yuan(d.month.profit_cents)), stat('營業額', yuan(d.month.revenue_cents)), stat('賣出', `${d.month.units} 件`))),
     h('div.card', h('h2', '現有庫存'), h('div.stats', stat('庫存價值', yuan(t.inventory.value_cents)), stat('可賣數量', `${t.inventory.normal} 件`), stat('預計利潤', yuan(t.inventory.est_profit_cents)))),
+    d.owed.length > 0 && [h('h2', '還沒還的貨款'), h('div.list', d.owed.map((p) => h('a.item', { href: '#/repay' }, h('div.grow', p.payer), h('div.right.num', yuan(p.owed_cents)))))],
     d.low.length > 0 && [h('h2', `快沒貨（${d.low.length}）`), h('div.list', d.low.map((p) => h('a.item', { href: `#/stock/${p.product_id}` }, h('div.grow', full(p)), h('div.right.num', `剩 ${p.normal} 件`))))]];
 }
 
@@ -64,7 +66,7 @@ async function settings({ reload }) {
 }
 
 const ROUTES = [
-  [/^\/$/, home, '/'], [/^\/sell$/, sell, '/sales'], [/^\/sales$/, salesList, '/sales'], [/^\/sales\/(\d+)$/, saleDetail, '/sales'], [/^\/returns$/, returnsList, '/sales'],
+  [/^\/$/, home, '/'], [/^\/sell$/, sell, '/sales'], [/^\/sales$/, salesList, '/sales'], [/^\/sales\/(\d+)$/, saleDetail, '/sales'], [/^\/returns$/, returnsList, '/sales'], [/^\/repay$/, repay, '/sales'], [/^\/repayments$/, repayments, '/sales'],
   [/^\/buy$/, purchaseForm, '/purchases'], [/^\/purchases$/, purchaseList, '/purchases'], [/^\/purchases\/(\d+)$/, purchaseDetail, '/purchases'], [/^\/purchases\/(\d+)\/edit$/, purchaseForm, '/purchases'],
   [/^\/stock$/, stockList, '/stock'], [/^\/stock\/(\d+)$/, stockDetail, '/stock'], [/^\/logs$/, logs, '/stock'], [/^\/products$/, products, '/stock'], [/^\/products\/new$/, productEdit, '/stock'], [/^\/products\/(\d+)$/, productEdit, '/stock'],
   [/^\/reports$/, reports, '/reports'], [/^\/settings$/, settings, '/'],

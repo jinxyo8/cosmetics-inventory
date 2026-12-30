@@ -129,15 +129,15 @@ export const empty = (text) => h('div.empty', text);
 export const link = (href, text, cls = 'btn') => h(`a.${cls}`, { href }, text);
 
 /** Filterable, paged list. `rowOf` draws one row; `load` receives {limit, offset}. */
-export function paged(load, rowOf, emptyText) {
+export function paged(load, rowOf, emptyText, cls = 'list') {
   const size = 50;
-  const box = h('div.list');
+  const box = h('div', { class: cls });
   const more = h('div');
   let run = 0;
   const next = async (offset, id) => {
     const rows = await load({ limit: size, offset });
     if (id !== run) return;
-    if (!offset) box.replaceChildren(...(rows.length ? [] : [empty(emptyText)]));
+    if (!offset) box.replaceChildren(...(rows.length ? [] : [h('div.list', empty(emptyText))]));
     box.append(...rows.map(rowOf));
     more.replaceChildren(...(rows.length === size ? [action('載入更多', () => next(offset + size, id), 'btn')] : []));
   };

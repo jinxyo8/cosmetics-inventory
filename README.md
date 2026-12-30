@@ -48,6 +48,7 @@ Oracle may reclaim idle free instances. Upgrading the account to Pay As You Go a
 - Once a unit is sold, the batch cost is locked. Quantity and descriptive fields can still be edited.
 - Returns count on the day they happen. The cost comes back only when the goods are put back in stock, on that day.
 - Margin is blank when revenue is zero or negative.
+- After a sale, the purchase price of the goods sold, without freight or profit, is owed to whoever paid for that purchase (the 付款人 on the purchase). Tick the items under 銷售 → 還款 to record the repayment. This is a record only and never changes profit. If repaid goods later return to stock, the amount shows as overpaid.
 - The purchase-return gain or loss is shown separately and is not part of gross profit.
 
 Choices made where the requirements were silent:
@@ -60,4 +61,4 @@ Choices made where the requirements were silent:
 
 ## Code
 
-`src/` holds the server. `purchases.js`, `sales.js`, `returns.js` and `inventory.js` hold the rules, and every profit figure sums the `profit_event` view in `db.js`. `public/` holds the pages, with no build step. `demo/` turns the same code into the browser demo.
+`src/` holds the server. The database upgrades itself when a newer version starts. `purchases.js`, `sales.js`, `returns.js` and `inventory.js` hold the rules, and every profit figure sums the `profit_event` view in `db.js`. `public/` holds the pages, with no build step. `demo/` turns the same code into the browser demo.

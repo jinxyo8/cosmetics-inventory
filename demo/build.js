@@ -8,7 +8,7 @@ const dist = 'demo/dist';
 rmSync(at(dist), { recursive: true, force: true });
 mkdirSync(at(`${dist}/demo`), { recursive: true });
 cpSync(at('public'), at(dist), { recursive: true });
-for (const f of ['catalog', 'csv', 'db', 'inventory', 'purchases', 'reports', 'returns', 'routes', 'sales', 'util']) cpSync(at(`src/${f}.js`), at(`${dist}/src/${f}.js`));
+for (const f of ['catalog', 'csv', 'db', 'inventory', 'purchases', 'repayments', 'reports', 'returns', 'routes', 'sales', 'util']) cpSync(at(`src/${f}.js`), at(`${dist}/src/${f}.js`));
 for (const f of ['demo.js', 'demo.css', 'seed.js', 'sqlite.js']) cpSync(at(`demo/${f}`), at(`${dist}/demo/${f}`));
 for (const f of ['sql-wasm.js', 'sql-wasm.wasm']) cpSync(at(`demo/node_modules/sql.js/dist/${f}`), at(`${dist}/demo/${f}`));
 

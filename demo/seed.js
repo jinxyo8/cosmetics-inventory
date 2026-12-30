@@ -2,6 +2,7 @@
 import { addDict, createProduct } from '../src/catalog.js';
 import { productStock, transfer } from '../src/inventory.js';
 import { createPurchase } from '../src/purchases.js';
+import { createRepayment, listPayables } from '../src/repayments.js';
 import { createPurchaseReturn, createSalesReturn } from '../src/returns.js';
 import { createSale } from '../src/sales.js';
 import { nowIso, taipeiDate } from '../src/util.js';
@@ -39,7 +40,7 @@ export function seed(db) {
   const sales = [];
   for (let ago = 48; ago >= 0; ago--) {
     for (let k = ago ? rnd(3) : 2; k > 0; k--) {
-      const picks = [...new Set([rnd(8), ...(rnd(3) ? [] : [rnd(8)])])].filter((i) => stock(i) > 2);
+      const picks = [...new Set(Array.from({ length: 1 + rnd(4) }, () => rnd(8)))].filter((i) => stock(i) > 2);
       if (!picks.length) continue;
       sales.push(createSale(db, {
         sale_time: at(ago), pay_method: rnd(3) ? 'wechat' : 'alipay', report_flag: !!rnd(2), freight_cents: rnd(3) ? 0 : 800, discount_cents: rnd(4) ? 0 : 500,
@@ -55,5 +56,9 @@ export function seed(db) {
   transfer(db, { batch_id: batch(2), to_category: 'sample', quantity: 1 });
   transfer(db, { batch_id: batch(6), to_category: 'damaged', quantity: 1, reason: '運送時壓壞' });
   const back = first.items.flatMap((i) => productStock(db, i.product_id)).find((b) => b.purchase_id === first.purchase_id && b.category === 'normal' && b.quantity > 0);
+  for (const payer of ['阿明', '小美']) { // everything sold more than three weeks ago has been repaid
+    const old = listPayables(db, { payer, to: day(22) });
+    if (old.length) createRepayment(db, { payer, sale_item_ids: old.map((r) => r.sale_item_id), total_cents: old.reduce((a, r) => a + r.owed_cents, 0), repaid_at: at(20) });
+  }
   if (back) createPurchaseReturn(db, { purchase_id: first.purchase_id, batch_id: back.batch_id, quantity: 1, amount_cents: 18500, operated_at: at(1) });
 }

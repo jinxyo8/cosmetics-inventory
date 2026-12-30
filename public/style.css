@@ -108,3 +108,11 @@ dialog .pick { max-height: 52dvh; overflow: auto; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 [hidden] { display: none !important; }
 h2 .small { font-weight: 400; }
+
+.bills { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.bill { display: grid; gap: 6px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; color: inherit; grid-template-columns: minmax(0, 1fr); }
+.billline, .billsum { display: flex; gap: 12px; align-items: baseline; } .billline > .grow, .billsum > .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.billsum { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 2px; } .billsum b { font-size: 1.1rem; }
+.bill.void .billline, .bill.void .billsum { text-decoration: line-through; opacity: .6; }
+label.item { cursor: pointer; } label.item input { flex: none; }
+.seg button { white-space: pre-line; }
