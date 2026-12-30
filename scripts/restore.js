@@ -2,6 +2,7 @@
 import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { VERSION } from '../src/db.js';
 
 const [source] = process.argv.slice(2);
 const dir = process.env.DATA_DIR ?? './data';
@@ -16,7 +17,7 @@ try {
   const db = new DatabaseSync(tmp);
   const { integrity_check: ok } = db.prepare('PRAGMA integrity_check').get();
   const { user_version: version } = db.prepare('PRAGMA user_version').get();
-  if (ok !== 'ok' || version !== 1) throw new Error(`integrity=${ok} version=${version}`);
+  if (ok !== 'ok' || version < 1 || version > VERSION) throw new Error(`integrity=${ok} version=${version}`);
   const n = (t) => db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n;
   console.log(`products ${n('product')}, purchases ${n('purchase_order')}, sales ${n('sale_order')}`);
   db.close();

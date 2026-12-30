@@ -4,7 +4,7 @@ import { createRoutes, findRoute, parseQuery } from '../src/routes.js';
 import { AppError, nowIso, taipeiDate } from '../src/util.js';
 import { seed } from './seed.js';
 
-const KEY = 'goods-demo-v1';
+const KEY = 'goods-demo-v2';
 const toText = (bytes) => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
 const toBytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 

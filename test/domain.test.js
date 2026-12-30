@@ -8,9 +8,10 @@ import { createProduct, deleteProduct, updateProduct } from '../src/catalog.js';
 import { all, get, openDb, tx } from '../src/db.js';
 import { adjust, inventoryTotals, listInventory, productStock, transfer } from '../src/inventory.js';
 import { createPurchase, deletePurchase, getPurchase, receive, updatePurchase } from '../src/purchases.js';
+import { createRepayment, listPayables, owedByPayer, voidRepayment } from '../src/repayments.js';
 import { report, summary } from '../src/reports.js';
 import { confirmRestock, createPurchaseReturn, createSalesReturn, voidReturn } from '../src/returns.js';
-import { createSale, getSale, planSale, voidSale } from '../src/sales.js';
+import { createSale, getSale, listSales, planSale, voidSale } from '../src/sales.js';
 import { apportion, dayRange, taipeiDate } from '../src/util.js';
 
 let db; let a; let b;
@@ -239,4 +240,43 @@ test('a backup restores to an identical database', () => {
   assert.deepEqual(summary(copy), summary(db));
   assert.deepEqual(all(copy, 'SELECT * FROM stock_log'), all(db, 'SELECT * FROM stock_log'));
   assert.equal(taipeiDate().length, 10);
+});
+
+test('repayments follow who paid for the batch and what was sold', () => {
+  buy([line(a, 2, 20000)], { payer: '阿明' });
+  buy([line(a, 5, 60000)], { payer: '小美', order_date: '2026-01-06', freight_cents: 500 });
+  const s = sell([item(a, 3, 20000), item(a, 1, 19000)], { freight_cents: 900 });
+  assert.deepEqual(owedByPayer(db).map((r) => [r.payer, r.owed_cents]), [['小美', 24200], ['阿明', 20000]]);
+  const owed = listPayables(db, { payer: '小美' });
+  const profit = summary(db).profit_cents;
+  const pay = (rows, total_cents, payer = '小美') => createRepayment(db, { payer, sale_item_ids: rows.map((r) => r.sale_item_id), total_cents });
+  assert.throws(() => pay(owed, 1), /有變動/);
+  assert.throws(() => pay(owed, 24200, '阿明'), /有變動/);
+  const r = pay(owed, 24200);
+  assert.equal(r.amount_cents, 24200);
+  assert.throws(() => pay(owed, 24200), /有變動/, 'cannot repay twice');
+  assert.deepEqual(owedByPayer(db).map((x) => x.payer), ['阿明']);
+  assert.equal(summary(db).profit_cents, profit, 'profit is untouched');
+  assert.throws(() => voidSale(db, s.sale_id), /貨款已經還了/);
+  createSalesReturn(db, { sale_id: s.sale_id, sale_item_id: owed[0].sale_item_id, quantity: 1, amount_cents: 0, restock_confirmed: false });
+  assert.equal(owedByPayer(db).length, 1, 'goods that never came back are still owed');
+  createSalesReturn(db, { sale_id: s.sale_id, sale_item_id: owed[1].sale_item_id, quantity: 1, amount_cents: 0, restock_confirmed: true });
+  assert.equal(owedByPayer(db).find((x) => x.payer === '小美').owed_cents, -12100, 'restocked after repayment: overpaid');
+  voidRepayment(db, r.repayment_id);
+  assert.equal(owedByPayer(db).find((x) => x.payer === '小美').owed_cents, 12100);
+  const [sale] = listSales(db);
+  assert.equal(sale.items.length, 3);
+  assert.equal(sale.items.reduce((x, i) => x + i.quantity, 0), 4);
+  invariants();
+});
+
+test('a database from the first version is upgraded in place', () => {
+  buy([line(a, 2, 20000)], { payer: '阿明' });
+  sell([item(a, 1, 20000)]);
+  const file = join(mkdtempSync(join(tmpdir(), 'goods-')), 'old.db');
+  db.exec('DROP VIEW payable; DROP TABLE repayment_item; DROP TABLE repayment; DROP INDEX return_sale_item; PRAGMA user_version = 1');
+  snapshot(db, file);
+  const up = openDb(file);
+  assert.equal(owedByPayer(up)[0].owed_cents, 10000);
+  assert.equal(owedByPayer(openDb(file)).length, 1, 'opening again changes nothing');
 });
