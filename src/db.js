@@ -178,11 +178,14 @@ CREATE TABLE repayment_item (
 CREATE INDEX repayment_item_sale ON repayment_item (sale_item_id);
 CREATE INDEX return_sale_item ON return_order (sale_item_id);
 
--- due_cents: purchase cost of the units sold, less units returned to stock.
+-- due_cents: what the payer paid for the units sold, less units returned to
+-- stock. Purchase freight is left out of repayments: the locked unit cost is
+-- scaled by the goods' share of it, which later quantity edits cannot change.
 CREATE VIEW payable AS
   SELECT i.sale_item_id, i.sale_id, s.sale_time, i.product_id, i.batch_id, i.quantity, p.purchase_id, p.payer,
-         i.cost_cents - (SELECT COALESCE(SUM(r.cost_reversed_cents), 0) FROM return_order r
-            WHERE r.sale_item_id = i.sale_item_id AND r.restock_confirmed = 1 AND r.voided_at IS NULL) AS due_cents,
+         CAST(ROUND(COALESCE(1.0 * i.unit_cost_micro * pi.line_total_cents / NULLIF(pi.line_total_cents + pi.allocated_freight_cents, 0), 0)
+            * (i.quantity - (SELECT COALESCE(SUM(r.quantity), 0) FROM return_order r
+                WHERE r.sale_item_id = i.sale_item_id AND r.restock_confirmed = 1 AND r.voided_at IS NULL)) / 100) AS INTEGER) AS due_cents,
          (SELECT COALESCE(SUM(x.amount_cents), 0) FROM repayment_item x JOIN repayment y USING (repayment_id)
             WHERE x.sale_item_id = i.sale_item_id AND y.voided_at IS NULL) AS paid_cents
     FROM sale_item i JOIN sale_order s USING (sale_id) JOIN stock_batch b USING (batch_id)

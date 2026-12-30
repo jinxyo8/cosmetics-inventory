@@ -64,7 +64,7 @@ export async function repay({ query, reload }) {
   const who = options.length <= 2 ? seg(options, state.payer, pick, '付款人') : select(options, state.payer, { 'aria-label': '付款人', onchange: (e) => pick(e.target.value) });
   const range = !sale && dateRange(state, load, { all: true });
   await load();
-  return { bar: h('div.bar', h('div', sum, save)), body: [head, h('p.small.soft', '進貨時誰付的錢，貨賣出後就把那批貨的成本還給誰。'), who, range,
+  return { bar: h('div.bar', h('div', sum, save)), body: [head, h('p.small.soft', '進貨時誰付的錢，貨賣出後就還給誰。金額是賣出貨品的進貨價，不含運費，也不分利潤。'), who, range,
     h('div.row', h('label.check', { class: 'check grow' }, every, '全選'), csv), box, field('還款時間', time), err] };
 }
 
