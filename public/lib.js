@@ -58,7 +58,7 @@ export const setExpired = (fn) => { onExpired = fn; };
 export async function api(method, path, body, key) {
   let res;
   try {
-    res = await fetch(`/api${path}`, method === 'GET' ? {} : {
+    res = await fetch(`api${path}`, method === 'GET' ? {} : {
       method, headers: { 'Content-Type': 'application/json', ...(key && { 'Idempotency-Key': key }) }, body: JSON.stringify(body ?? {}) });
   } catch { throw new Error('連不上伺服器，請檢查網路再試一次'); }
   const data = await res.json().catch(() => ({}));
@@ -143,5 +143,5 @@ export function paged(load, rowOf, emptyText) {
   };
   return { el: h('div', { class: 'f' }, box, more), reload: () => next(0, ++run) };
 }
-export const csvLink = (path, params) => h('a.btn', { href: `/api${path}?${qs({ ...params, format: 'csv' })}`, download: '' }, '匯出 CSV');
+export const csvLink = (path, params) => h('a.btn', { href: `api${path}?${qs({ ...params, format: 'csv' })}`, download: '' }, '匯出 CSV');
 export function debounce(fn, ms = 200) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }

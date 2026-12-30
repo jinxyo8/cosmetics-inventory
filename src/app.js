@@ -6,14 +6,8 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAuth } from './auth.js';
 import { snapshot, status as backupStatus } from './backup.js';
-import * as catalog from './catalog.js';
-import { toCsv } from './csv.js';
-import { exportAll, get, run, tx } from './db.js';
-import * as inventory from './inventory.js';
-import * as purchases from './purchases.js';
-import * as reports from './reports.js';
-import * as returns from './returns.js';
-import * as sales from './sales.js';
+import { get, run, tx } from './db.js';
+import { createRoutes, findRoute, parseQuery } from './routes.js';
 import { AppError, nowIso, taipeiDate } from './util.js';
 
 const PUBLIC = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'public');
@@ -22,72 +16,6 @@ const SECURITY = {
   'Content-Security-Policy': "default-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow',
 };
-
-function routes(db, { backupDir, offsite }) {
-  const r = [];
-  const on = (method, path, fn) => r.push({ method, re: new RegExp(`^/api${path.replaceAll(':id', '(\\d+)')}$`), fn });
-  const listing = (path, fn, kind) => on('GET', path, ({ query, id }) => {
-    const rows = fn(db, query, id);
-    return query.format === 'csv' ? { csv: toCsv(kind, rows), name: kind } : rows;
-  });
-
-  listing('/products', catalog.listProducts);
-  on('POST', '/products', ({ body }) => catalog.createProduct(db, body));
-  on('PUT', '/products/:id', ({ id, body }) => catalog.updateProduct(db, id, body));
-  on('DELETE', '/products/:id', ({ id }) => catalog.deleteProduct(db, id));
-  on('GET', '/dict', () => catalog.getDict(db));
-  on('POST', '/dict', ({ body }) => catalog.addDict(db, body));
-  on('DELETE', '/dict', ({ body }) => catalog.removeDict(db, body));
-
-  listing('/purchases', purchases.listPurchases, 'purchases');
-  on('POST', '/purchases', ({ body }) => purchases.createPurchase(db, body));
-  on('GET', '/purchases/:id', ({ id }) => purchases.getPurchase(db, id));
-  on('PUT', '/purchases/:id', ({ id, body }) => purchases.updatePurchase(db, id, body));
-  on('DELETE', '/purchases/:id', ({ id }) => purchases.deletePurchase(db, id));
-  on('POST', '/purchases/:id/receive', ({ id, body }) => purchases.receive(db, id, body));
-
-  listing('/inventory', inventory.listInventory, 'inventory');
-  listing('/batches', inventory.listBatches, 'batches');
-  listing('/logs', inventory.listLogs, 'logs');
-  on('GET', '/products/:id/stock', ({ id }) => ({ product: catalog.getProduct(db, id), batches: inventory.productStock(db, id) }));
-  on('POST', '/transfer', ({ body }) => inventory.transfer(db, body));
-  on('POST', '/adjust', ({ body }) => inventory.adjust(db, body));
-
-  listing('/sales', sales.listSales, 'sales');
-  on('POST', '/sales/preview', ({ body }) => sales.planSale(db, body));
-  on('POST', '/sales', ({ body }) => sales.createSale(db, body));
-  on('GET', '/sales/:id', ({ id }) => sales.getSale(db, id));
-  on('PUT', '/sales/:id', ({ id, body }) => sales.updateSale(db, id, body));
-  on('POST', '/sales/:id/void', ({ id }) => sales.voidSale(db, id));
-
-  listing('/returns', returns.listReturns, 'returns');
-  on('POST', '/returns/sales', ({ body }) => returns.createSalesReturn(db, body));
-  on('POST', '/returns/purchase', ({ body }) => returns.createPurchaseReturn(db, body));
-  on('POST', '/returns/:id/restock', ({ id }) => returns.confirmRestock(db, id));
-  on('POST', '/returns/:id/void', ({ id }) => returns.voidReturn(db, id));
-
-  on('GET', '/reports/summary', ({ query }) => reports.summary(db, query));
-  for (const view of Object.keys(reports.VIEWS)) listing(`/reports/${view}`, (d, q) => reports.report(d, view, q), `report-${view}`);
-
-  on('GET', '/home', () => {
-    const today = taipeiDate();
-    return {
-      today: reports.summary(db, { from: today, to: today }),
-      month: reports.summary(db, { from: `${today.slice(0, 8)}01`, to: today }),
-      low: inventory.listInventory(db, { low: true }),
-      backup: backupStatus(backupDir, offsite),
-    };
-  });
-  on('GET', '/backup/status', () => backupStatus(backupDir, offsite));
-  on('GET', '/export.json', () => ({ file: Buffer.from(JSON.stringify(exportAll(db), null, 1)), name: `goods-${taipeiDate()}.json`, type: 'application/json' }));
-  on('GET', '/export.db', () => {
-    const tmp = join(tmpdir(), `goods-export-${process.pid}.db`);
-    try {
-      return { file: readFileSync(snapshot(db, tmp)), name: `goods-${taipeiDate()}.db`, type: 'application/vnd.sqlite3' };
-    } finally { rmSync(tmp, { force: true }); }
-  });
-  return r;
-}
 
 async function readBody(req) {
   if (!/^application\/json/.test(req.headers['content-type'] ?? '')) throw new AppError('Unsupported content type', 415);
@@ -105,20 +33,19 @@ async function readBody(req) {
   return { raw, body };
 }
 
-const NUMERIC = ['product_id', 'limit', 'offset'];
-function parseQuery(params) {
-  const q = Object.fromEntries([...params].filter(([, v]) => v !== ''));
-  for (const k of NUMERIC) {
-    if (q[k] === undefined) continue;
-    if (!/^\d{1,9}$/.test(q[k])) throw new AppError('查詢條件不正確');
-    q[k] = Number(q[k]);
-  }
-  return q;
-}
-
 export function createApp({ db, password, backupDir, offsite = false, trustProxy = false }) {
   const auth = createAuth(db, password);
-  const table = routes(db, { backupDir, offsite });
+  const table = createRoutes(db, {
+    backupStatus: () => backupStatus(backupDir, offsite),
+    extra(on) {
+      on('GET', '/export.db', () => {
+        const tmp = join(tmpdir(), `goods-export-${process.pid}.db`);
+        try {
+          return { file: readFileSync(snapshot(db, tmp)), name: `goods-${taipeiDate()}.db`, type: 'application/vnd.sqlite3' };
+        } finally { rmSync(tmp, { force: true }); }
+      });
+    },
+  });
 
   function write(route, ctx, raw, key) {
     return tx(db, () => {
@@ -160,17 +87,13 @@ export function createApp({ db, password, backupDir, offsite = false, trustProxy
     if (!auth.check(req.headers.cookie)) throw new AppError('請先登入', 401);
     if (path === '/api/logout' && mutating) return json(200, { ok: true }, { 'Set-Cookie': auth.logout(secure) });
 
-    for (const route of table) {
-      const m = route.method === req.method && route.re.exec(path);
-      if (!m) continue;
-      const ctx = { path, id: Number(m[1]), query: parseQuery(url.searchParams), body };
-      const out = mutating ? write(route, ctx, raw, req.headers['idempotency-key']) : route.fn(ctx);
-      const attach = (name) => ({ 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
-      if (out?.csv) return send(200, out.csv, { 'Content-Type': 'text/csv; charset=utf-8', ...attach(`${out.name}-${taipeiDate()}.csv`) });
-      if (out?.file) return send(200, out.file, { 'Content-Type': out.type, ...attach(out.name) });
-      return json(200, out);
-    }
-    throw new AppError('找不到', 404);
+    const { route, id } = findRoute(table, req.method, path);
+    const ctx = { path, id, query: parseQuery(url.searchParams), body };
+    const out = mutating ? write(route, ctx, raw, req.headers['idempotency-key']) : route.fn(ctx);
+    const attach = (name) => ({ 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
+    if (out?.csv) return send(200, out.csv, { 'Content-Type': 'text/csv; charset=utf-8', ...attach(`${out.name}-${taipeiDate()}.csv`) });
+    if (out?.file) return send(200, out.file, { 'Content-Type': out.type, ...attach(out.name) });
+    return json(200, out);
   }
 
   return createServer((req, res) => {

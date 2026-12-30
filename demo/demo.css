@@ -1,0 +1,3 @@
+#demo { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; padding: 6px 16px; background: var(--brand-soft); font-size: .875rem; }
+#demo button { min-height: 36px; padding: 0 8px; border: 0; background: none; color: var(--brand); text-decoration: underline; cursor: pointer; }
+@media (min-width: 900px) { #demo { padding-left: 206px; } }

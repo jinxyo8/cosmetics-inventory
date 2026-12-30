@@ -59,7 +59,7 @@ async function settings({ reload }) {
       if (await removeConfirmed(`移除「${v}」？`, '以前的進貨單不受影響，只是以後不會再出現在選單。', '移除', () => api('DELETE', '/dict', { dict_type: type, dict_value: v }))) reload();
     } }, `${v} ✕`))) : h('p.small.soft', '還沒有選項'))),
     h('div.card', h('h2', '備份'), b.warnings.map((w) => h('p.notice', w)), dl(['伺服器自動備份', b.last_backup ? dt(b.last_backup) : '還沒有'], ['上傳到雲端', b.last_upload ? dt(b.last_upload) : '還沒有'], ['硬碟剩餘', pct(b.disk_free)]),
-      h('div.row.wrap', h('a.btn', { href: '/api/export.db', download: '' }, '下載資料庫（可還原）'), h('a.btn', { href: '/api/export.json', download: '' }, '匯出全部資料 JSON'))),
+      h('div.row.wrap', h('a.btn', { href: 'api/export.db', download: '' }, '下載資料庫（可還原）'), h('a.btn', { href: 'api/export.json', download: '' }, '匯出全部資料 JSON'))),
     h('div', action('登出', async () => { await api('POST', '/logout'); login(); }, 'btn'))];
 }
 
@@ -109,7 +109,7 @@ function login() {
   const pw = input({ type: 'password', name: 'password', autocomplete: 'current-password' });
   const err = errorLine();
   const btn = action('登入', async () => { await api('POST', '/login', { password: pw.value }); signedOut = false; render(); }, 'btn.primary', err);
-  app.replaceChildren(h('form.login', { onsubmit: (e) => { e.preventDefault(); btn.click(); } }, h('img', { src: '/icon.svg', alt: '' }), h('h1', '貨品帳本'), field('密碼', pw), err, btn));
+  app.replaceChildren(h('form.login', { onsubmit: (e) => { e.preventDefault(); btn.click(); } }, h('img', { src: 'icon.svg', alt: '' }), h('h1', '貨品帳本'), field('密碼', pw), err, btn));
   pw.focus();
 }
 setExpired(login);

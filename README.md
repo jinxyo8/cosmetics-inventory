@@ -4,6 +4,12 @@
 
 A small web app for one shop: purchases, batch stock, sales, returns, profit and reports. It is built for phones, the interface is Traditional Chinese, amounts are in CNY and days follow Taipei time. It has no npm dependencies: Node serves the pages and the API, and all data is one SQLite file.
 
+## Demo
+
+**https://jinxyo8.github.io/cosmetics-inventory/** runs the same pages and the same calculation code entirely in the browser, with made-up data. Entries stay in that browser and can be reset. It is for trying things out only, so do not enter real data there.
+
+To build it locally: `npm ci --prefix demo && node demo/build.js`, then serve `demo/dist`. It is republished on every push to `main`.
+
 ## Try it on a computer
 
 Needs Node 22.16 or newer.
@@ -54,4 +60,4 @@ Choices made where the requirements were silent:
 
 ## Code
 
-`src/` holds the server. `purchases.js`, `sales.js`, `returns.js` and `inventory.js` hold the rules, and every profit figure sums the `profit_event` view in `db.js`. `public/` holds the pages, with no build step.
+`src/` holds the server. `purchases.js`, `sales.js`, `returns.js` and `inventory.js` hold the rules, and every profit figure sums the `profit_event` view in `db.js`. `public/` holds the pages, with no build step. `demo/` turns the same code into the browser demo.

@@ -4,6 +4,12 @@
 
 給一間小店用的網頁系統：進貨、批次庫存、銷售、退貨、利潤和報表。以手機使用為主，介面是繁體中文，金額用人民幣，日期以台北時間為準。不需要安裝任何 npm 套件：Node 同時提供網頁和 API，所有資料都在一個 SQLite 檔案裡。
 
+## 示範版
+
+**https://jinxyo8.github.io/cosmetics-inventory/** 用的是同一套網頁和計算程式，全部在瀏覽器裡執行，資料都是虛構的。輸入的內容只存在那個瀏覽器，可以隨時重設。只供試用，請不要輸入真實資料。
+
+在電腦上自己產生：`npm ci --prefix demo && node demo/build.js`，再用任何網頁伺服器開啟 `demo/dist`。每次推送到 `main` 都會自動更新。
+
 ## 在電腦上試用
 
 需要 Node 22.16 或以上。
@@ -54,4 +60,4 @@ Oracle 可能會收回閒置的免費伺服器。把帳戶升級成 Pay As You G
 
 ## 程式碼
 
-`src/` 是伺服器程式。`purchases.js`、`sales.js`、`returns.js` 和 `inventory.js` 是計算規則，所有利潤數字都來自 `db.js` 裡的 `profit_event`。`public/` 是網頁，不需要編譯。
+`src/` 是伺服器程式。`purchases.js`、`sales.js`、`returns.js` 和 `inventory.js` 是計算規則，所有利潤數字都來自 `db.js` 裡的 `profit_event`。`public/` 是網頁，不需要編譯。`demo/` 把同一套程式做成瀏覽器示範版。

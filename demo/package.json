@@ -1,0 +1,7 @@
+{
+  "name": "goods-system-demo",
+  "private": true,
+  "type": "module",
+  "description": "Build-time only: SQLite compiled to WebAssembly for the browser demo",
+  "dependencies": { "sql.js": "1.17.0" }
+}
