@@ -69,7 +69,7 @@ function flag(v) {
 }
 
 export function createSale(db, body) {
-  const head = { sale_time: timestamp(body.sale_time, '銷售時間'), pay_method: oneOf(body.pay_method, PAY, '付款方式'), report_flag: flag(body.report_flag) };
+  const head = { sale_time: timestamp(body.sale_time, '銷售時間'), pay_method: oneOf(body.pay_method, PAY, '收款方式'), report_flag: flag(body.report_flag) };
   const plan = planSale(db, body);
   const id = insert(db, 'sale_order', { ...head, freight_cents: plan.freight_cents, discount_cents: plan.discount_cents,
     total_revenue_cents: plan.total_revenue_cents, total_cost_cents: plan.total_cost_cents, gross_profit_cents: plan.gross_profit_cents, created_at: nowIso() });
@@ -84,7 +84,7 @@ export function createSale(db, body) {
 export function updateSale(db, id, body) {
   const s = getSale(db, id);
   if (s.voided_at) throw new AppError('這張銷售單已作廢');
-  run(db, 'UPDATE sale_order SET pay_method = ?, report_flag = ? WHERE sale_id = ?', oneOf(body.pay_method, PAY, '付款方式'), flag(body.report_flag), id);
+  run(db, 'UPDATE sale_order SET pay_method = ?, report_flag = ? WHERE sale_id = ?', oneOf(body.pay_method, PAY, '收款方式'), flag(body.report_flag), id);
   return getSale(db, id);
 }
 

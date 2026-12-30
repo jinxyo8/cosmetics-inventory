@@ -15,10 +15,10 @@ const money = [['件數', 'units'], ['營業額', (r) => yuan(r.revenue_cents)],
 
 const COLUMNS = {
   'report-product': [['商品', 'name'], ['規格', 'spec'], ...money],
-  'report-order': [['銷售單', 'sale_id'], ['銷售時間', (r) => taipeiDateTime(r.sale_time)], ['付款方式', (r) => L.pay[r.pay_method]], ['已報單', (r) => yn(r.report_flag)], ['期內有退貨', (r) => yn(r.has_return)], ...money],
+  'report-order': [['銷售單', 'sale_id'], ['銷售時間', (r) => taipeiDateTime(r.sale_time)], ['收款方式', (r) => L.pay[r.pay_method]], ['已報單', (r) => yn(r.report_flag)], ['期內有退貨', (r) => yn(r.has_return)], ...money],
   'report-date': [['日期', 'day'], ...money],
-  sales: [['銷售單', 'sale_id'], ['銷售時間', (r) => taipeiDateTime(r.sale_time)], ['商品', 'summary'], ['進貨付款人', (r) => [...new Set(r.items.map((i) => i.payer))].join('、')], ['件數', 'units'], ['已退件數', 'returned_units'], ['付款方式', (r) => L.pay[r.pay_method]], ['已報單', (r) => yn(r.report_flag)],
-    ['運費', (r) => yuan(r.freight_cents)], ['折扣', (r) => yuan(r.discount_cents)], ['營業額', (r) => yuan(r.total_revenue_cents)], ['成本', (r) => yuan(r.total_cost_cents)], ['毛利', (r) => yuan(r.gross_profit_cents)], ['已作廢', (r) => yn(r.voided_at)]],
+  sales: [['銷售單', 'sale_id'], ['銷售時間', (r) => taipeiDateTime(r.sale_time)], ['商品', 'summary'], ['進貨付款人', (r) => [...new Set(r.items.map((i) => i.payer))].join('、')], ['件數', 'units'], ['已退件數', 'returned_units'], ['收款方式', (r) => L.pay[r.pay_method]], ['已報單', (r) => yn(r.report_flag)],
+    ['運費', (r) => yuan(r.freight_cents)], ['營業額', (r) => yuan(r.total_revenue_cents)], ['成本', (r) => yuan(r.total_cost_cents)], ['毛利', (r) => yuan(r.gross_profit_cents)], ['已作廢', (r) => yn(r.voided_at)]],
   purchases: [['進貨單', 'purchase_id'], ['訂單日期', 'order_date'], ['平台', 'platform'], ['購買帳號', 'account'], ['付款人', 'payer'], ['商品', 'summary'], ['件數', 'units'], ['運費', (r) => yuan(r.freight_cents)], ['總額', (r) => yuan(r.total_cents)], ['狀態', (r) => L.purchase[r.status]]],
   payables: [['付款人', 'payer'], ['銷售單', 'sale_id'], ['銷售時間', (r) => taipeiDateTime(r.sale_time)], ['商品', 'name'], ['規格', 'spec'], ['件數', 'quantity'], ['進貨單', 'purchase_id'], ['應還', (r) => yuan(r.due_cents)], ['已還', (r) => yuan(r.paid_cents)], ['還欠', (r) => yuan(r.owed_cents)]],
   repayments: [['還款', 'repayment_id'], ['時間', (r) => taipeiDateTime(r.repaid_at)], ['付款人', 'payer'], ['商品', 'summary'], ['金額', (r) => yuan(r.amount_cents)], ['已取消', (r) => yn(r.voided_at)]],

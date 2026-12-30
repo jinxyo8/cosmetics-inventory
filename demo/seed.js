@@ -40,10 +40,10 @@ export function seed(db) {
   const sales = [];
   for (let ago = 48; ago >= 0; ago--) {
     for (let k = ago ? rnd(3) : 2; k > 0; k--) {
-      const picks = [...new Set(Array.from({ length: 1 + rnd(4) }, () => rnd(8)))].filter((i) => stock(i) > 2);
+      const picks = [...new Set(Array.from({ length: 1 + rnd(4) }, () => rnd(8)))].filter((i) => stock(i) > 6);
       if (!picks.length) continue;
       sales.push(createSale(db, {
-        sale_time: at(ago), pay_method: rnd(3) ? 'wechat' : 'alipay', report_flag: !!rnd(2), freight_cents: rnd(3) ? 0 : 800, discount_cents: rnd(4) ? 0 : 500,
+        sale_time: at(ago), pay_method: rnd(3) ? 'wechat' : 'alipay', report_flag: !!rnd(2), freight_cents: rnd(3) ? 0 : 800,
         lines: picks.map((i) => ({ product_id: items[i].id, quantity: 1 + rnd(2), unit_price_cents: items[i].price - (rnd(4) ? 0 : 1000) })) }));
     }
   }
