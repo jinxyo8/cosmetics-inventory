@@ -1,0 +1,12 @@
+{
+  "name": "goods-system",
+  "version": "1.0.0",
+  "description": "Cosmetics inventory and sales system for a single shop",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.16" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  }
+}

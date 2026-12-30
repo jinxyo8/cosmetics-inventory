@@ -1,0 +1,44 @@
+name: goods
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD in .env}
+      OFFSITE_REMOTE: ${OFFSITE_REMOTE:-}
+      TRUST_PROXY: "1"
+    volumes: [data:/data, backups:/backups]
+    logging: *logging
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    ports: ["80:80", "443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    depends_on: [app]
+    logging: *logging
+
+  # Copies the nightly files off the server. Runs only when COMPOSE_PROFILES=offsite.
+  offsite:
+    image: rclone/rclone:1
+    profiles: [offsite]
+    restart: unless-stopped
+    env_file: [{ path: offsite.env, required: false }]
+    environment:
+      OFFSITE_REMOTE: ${OFFSITE_REMOTE:-}
+    entrypoint: ["/bin/sh", "/offsite.sh"]
+    volumes: ["backups:/backups", "./scripts/offsite.sh:/offsite.sh:ro"]
+    depends_on: [app]
+    logging: *logging
+
+volumes:
+  data:
+  backups:
+  caddy:
