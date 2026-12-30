@@ -7,26 +7,26 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 26 }
       - run: npm test
   stack:
     runs-on: ubuntu-latest
-    env: { APP_PASSWORD: ci-password, DOMAIN: localhost, J: "Content-Type: application/json" }
+    env: { APP_PASSWORD: ci-password, DOMAIN: localhost, HTTP_PORT: 8080, HTTPS_PORT: 8443, J: "Content-Type: application/json" }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: docker compose up -d --build --wait --wait-timeout 90
       - name: Sign in through HTTPS, save a record, back up, restore
         run: |
-          curl -fsSk --retry 10 --retry-all-errors --retry-delay 1 https://localhost/healthz
-          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/api/home)" = 401
-          curl -fsSk -c jar -H "$J" -d '{"password":"ci-password"}' https://localhost/api/login
-          curl -fsSk -b jar -H "$J" -d '{"name":"one","estimate_price_cents":100}' https://localhost/api/products
-          curl -fsSk -b jar https://localhost/api/export.db -o copy.db
-          curl -fsSk -b jar -H "$J" -d '{"name":"two","estimate_price_cents":100}' https://localhost/api/products
+          curl -fsSk --retry 10 --retry-all-errors --retry-delay 1 https://localhost:8443/healthz
+          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost:8443/api/home)" = 401
+          curl -fsSk -c jar -H "$J" -d '{"password":"ci-password"}' https://localhost:8443/api/login
+          curl -fsSk -b jar -H "$J" -d '{"name":"one","estimate_price_cents":100}' https://localhost:8443/api/products
+          curl -fsSk -b jar https://localhost:8443/api/export.db -o copy.db
+          curl -fsSk -b jar -H "$J" -d '{"name":"two","estimate_price_cents":100}' https://localhost:8443/api/products
           ./scripts/restore.sh copy.db
-          curl -fsSk --retry 20 --retry-all-errors --retry-delay 1 -b jar https://localhost/api/products > after.json
+          curl -fsSk --retry 20 --retry-all-errors --retry-delay 1 -b jar https://localhost:8443/api/products > after.json
           grep -q '"one"' after.json
           ! grep -q '"two"' after.json
       - if: failure()
