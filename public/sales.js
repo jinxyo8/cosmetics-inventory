@@ -33,7 +33,7 @@ export function salesList() {
   const range = dateRange(state, reload, { all: true });
   reload();
   return [top('銷售', null, link('#/sell', '＋ 記一筆', 'btn.primary')), range,
-    seg([['', '全部'], ['wechat', '微信'], ['alipay', '支付寶']], '', (v) => { state.pay_method = v; reload(); }, '付款方式'),
+    seg([['', '全部'], ['wechat', '微信'], ['alipay', '支付寶']], '', (v) => { state.pay_method = v; reload(); }, '收款方式'),
     h('div.row.wrap', productFilter(state, reload), link('#/repay', '還款'), csv, link('#/returns', '退貨記錄')),
     list.el];
 }
@@ -45,16 +45,15 @@ export function sell({ go }) {
   const bar = h('div.grow');
   const err = errorLine();
   const refresh = debounce(preview, 150);
-  const pay = seg([['wechat', '微信'], ['alipay', '支付寶']], 'wechat', null, '付款方式');
+  const pay = seg([['wechat', '微信'], ['alipay', '支付寶']], 'wechat', null, '收款方式');
   const flag = seg([[false, '未報單'], [true, '已報單']], false, null, '報單');
   const freight = moneyInput(null, { oninput: refresh });
-  const discount = moneyInput(null, { oninput: refresh });
   const start = nowLocal();
   const time = input({ type: 'datetime-local', value: start });
 
   const body = () => ({
     lines: lines.map((l) => ({ product_id: l.product.product_id, unit_price_cents: toCents(l.price.value), quantity: l.qty.value, batch_id: l.batch.value ? Number(l.batch.value) : null })),
-    freight_cents: toCents(freight.value), discount_cents: toCents(discount.value),
+    freight_cents: toCents(freight.value),
     pay_method: pay.value, report_flag: flag.value, sale_time: time.value && time.value !== start ? `${time.value}:00+08:00` : null,
   });
   let turn = 0;
@@ -95,8 +94,8 @@ export function sell({ go }) {
   preview();
   add().catch((e) => toast(e.message));
   return { bar: h('div.bar', h('div', bar, save)), body: [top('記一筆銷售', '#/sales'), box, action('＋ 加商品', add, 'btn'),
-    h('div.card', h('div.f', h('span', '付款方式'), pay), h('div.f', h('span', '是否已報單'), flag),
-      h('div.grid2', field('運費（元，自己付的）', freight), field('整單折扣（元）', discount)), field('銷售時間', time)), err] };
+    h('div.card', h('div.f', h('span', '收款方式'), pay), h('div.f', h('span', '是否已報單'), flag),
+      field('運費（元，自己付的）', freight), field('銷售時間', time)), err] };
 }
 
 export async function saleDetail({ id, reload }) {
@@ -107,7 +106,7 @@ export async function saleDetail({ id, reload }) {
     h('div.card', dl(['時間', dt(s.sale_time)], ['營業額', yuan(s.total_revenue_cents)], s.discount_cents > 0 && ['已扣折扣', yuan(s.discount_cents)],
       ['成本', yuan(s.total_cost_cents)], s.freight_cents > 0 && ['其中運費', yuan(s.freight_cents)], ['毛利', h('strong', { class: profitClass(s.gross_profit_cents) }, yuan(s.gross_profit_cents))]),
     s.returns.some((r) => !r.voided_at) && h('p.small.soft', '以上是賣出當時的數字，退貨會算在退貨那天的報表。'),
-    !dead && h('div.grid2', h('div.f', h('span', '付款方式'), seg([['wechat', '微信'], ['alipay', '支付寶']], s.pay_method, (v) => change({ pay_method: v }), '付款方式')),
+    !dead && h('div.grid2', h('div.f', h('span', '收款方式'), seg([['wechat', '微信'], ['alipay', '支付寶']], s.pay_method, (v) => change({ pay_method: v }), '收款方式')),
       h('div.f', h('span', '是否已報單'), seg([[false, '未報單'], [true, '已報單']], !!s.report_flag, (v) => change({ report_flag: v }), '報單')))),
     h('h2', '商品'),
     h('div.list', s.items.map((i) => h('div.item', h('div.grow', full(i), h('div.small.soft', `${yuan(i.unit_price_cents)} × ${i.quantity} · 批次 ${i.batch_no} · 成本 ${unitCost(i.unit_cost_micro)}`), payerTag(i), ' ', i.returned_quantity > 0 && h('span.tag', `已退 ${i.returned_quantity} 件`)),
